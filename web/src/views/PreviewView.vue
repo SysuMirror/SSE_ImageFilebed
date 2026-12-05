@@ -100,8 +100,25 @@ async function renderXlsx() {
   if (!firstSheet) {
     throw new Error("工作表为空")
   }
-  const html = XLSX.utils.sheet_to_html(workbook.Sheets[firstSheet], { id: "xlsx-preview" })
-  previewEl.value.innerHTML = html
+  const rows = XLSX.utils.sheet_to_json(workbook.Sheets[firstSheet], {
+    header: 1,
+    raw: false,
+  }) as unknown[][]
+  // sheet_to_html 会把单元格里的 HTML 原样交出来，innerHTML 会在图床源上执行脚本。
+  previewEl.value.replaceChildren()
+  const table = document.createElement("table")
+  table.id = "xlsx-preview"
+  for (const row of rows) {
+    const tr = document.createElement("tr")
+    const cells = Array.isArray(row) ? row : []
+    for (const cell of cells) {
+      const td = document.createElement("td")
+      td.textContent = cell == null ? "" : String(cell)
+      tr.appendChild(td)
+    }
+    table.appendChild(tr)
+  }
+  previewEl.value.appendChild(table)
 }
 
 async function renderPptx() {
